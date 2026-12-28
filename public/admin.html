@@ -77,10 +77,8 @@ input:focus{outline:none;border-color:#c94f7c}
     <h2 style="margin-top:0;font-size:1.1rem">Thêm dịch vụ mới</h2>
     <div class="row" style="margin-bottom:10px">
       <input id="svName" placeholder="Tên dịch vụ (vd: Sơn mắt mèo)">
-      <input id="svPrice" type="number" min="1" placeholder="Giá nghìn đ (vd: 70 = 70k)" oninput="$('svPrev').textContent=this.value?(+this.value*1000).toLocaleString('vi')+'đ':''">
       <button class="btn" onclick="addSv()">+ Thêm</button>
     </div>
-    <div id="svPrev" class="muted" style="margin-bottom:10px"></div>
     <h3 style="font-size:1rem;margin:12px 0 8px">Các dịch vụ hiện có</h3>
     <div id="servicesList"></div>
   </div>
@@ -176,8 +174,8 @@ function render(){
   $('bookingsList').innerHTML=bh||'<p class="muted">Chưa có lịch nào.</p>';
 
   $('servicesList').innerHTML=data.services.map(s=>editId===s.id
-    ?`<div class="item" style="flex-direction:column"><div class="row" style="width:100%"><input id="en${s.id}" value="${esc(s.name)}" placeholder="Tên dịch vụ"><input id="ep${s.id}" type="number" min="1" value="${s.price}" placeholder="Giá (k)"></div><div class="row" style="margin-top:8px"><button class="btn" style="padding:6px 12px;font-size:.85rem" onclick="saveSv(${s.id})">Lưu</button><button class="btn sec" style="padding:6px 12px;font-size:.85rem" onclick="editId=0;render()">Hủy</button></div></div>`
-    :`<div class="item"><div><b>${esc(s.name)}</b><br><span class="muted">${(s.price*1000).toLocaleString('vi')}đ (${s.price}k)</span></div><div style="display:flex;gap:6px"><button class="btn sec" style="padding:6px 10px;font-size:.85rem" onclick="editId=${s.id};render()">Sửa</button><button class="btn del" onclick="delSv(${s.id})">Xóa</button></div></div>`
+    ?`<div class="item" style="flex-direction:column"><div class="row" style="width:100%"><input id="en${s.id}" value="${esc(s.name)}" placeholder="Tên dịch vụ"></div><div class="row" style="margin-top:8px"><button class="btn" style="padding:6px 12px;font-size:.85rem" onclick="saveSv(${s.id})">Lưu</button><button class="btn sec" style="padding:6px 12px;font-size:.85rem" onclick="editId=0;render()">Hủy</button></div></div>`
+    :`<div class="item"><div><b>${esc(s.name)}</b></div><div style="display:flex;gap:6px"><button class="btn sec" style="padding:6px 10px;font-size:.85rem" onclick="editId=${s.id};render()">Sửa</button><button class="btn del" onclick="delSv(${s.id})">Xóa</button></div></div>`
   ).join('')||'<p class="muted">Chưa có dịch vụ.</p>';
 
   $('closedList').innerHTML=data.closedDays.map(c=>`<div class="item"><div><b>${c.date.split('-').reverse().join('/')}</b>${c.reason?' · '+esc(c.reason):''}</div><button class="btn del" onclick="delCd('${c.date}')">Mở khóa</button></div>`).join('')||'<p class="muted">Chưa khóa ngày nào.</p>';
@@ -188,14 +186,14 @@ function render(){
 const esc=s=>String(s||'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 async function delBk(id){if(confirm('Xóa lịch này? Giờ sẽ mở lại cho khách khác.'))await post('delete',{id})}
 async function addSv(){
-  const name=$('svName').value.trim(),price=+$('svPrice').value;
-  if(!name||!price||price<=0)return alert('Nhập tên và giá dịch vụ hợp lệ');
-  await post('service/add',{name,price});$('svName').value='';$('svPrice').value='';$('svPrev').textContent='';
+  const name=$('svName').value.trim();
+  if(!name)return alert('Vui lòng nhập tên dịch vụ');
+  await post('service/add',{name});$('svName').value='';
 }
 async function saveSv(id){
-  const name=$('en'+id).value.trim(),price=+$('ep'+id).value;
-  if(!name||!price||price<=0)return alert('Nhập tên và giá dịch vụ hợp lệ');
-  editId=0;await post('service/update',{id,name,price});
+  const name=$('en'+id).value.trim();
+  if(!name)return alert('Vui lòng nhập tên dịch vụ');
+  editId=0;await post('service/update',{id,name});
 }
 async function delSv(id){if(confirm('Xóa dịch vụ này khỏi trang đặt lịch?'))await post('service/delete',{id})}
 async function addCd(){

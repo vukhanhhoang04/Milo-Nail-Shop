@@ -79,15 +79,15 @@ export default {
       }
       if (u.pathname === '/api/admin/service/add' && req.method === 'POST') {
         const name = String(b.name || '').trim().slice(0, 60);
-        const price = Number(b.price);
-        if (!name || !Number.isFinite(price) || price <= 0) return json({ error: 'Tên và giá dịch vụ không hợp lệ' }, 400);
-        await db.prepare('INSERT INTO services (name, price, sort_order) VALUES (?, ?, 99)').bind(name, Math.round(price)).run();
+        const price = Math.max(0, Math.round(Number(b.price) || 0));
+        if (!name) return json({ error: 'Vui lòng nhập tên dịch vụ' }, 400);
+        await db.prepare('INSERT INTO services (name, price, sort_order) VALUES (?, ?, 99)').bind(name, price).run();
         return json({ ok: true });
       }
       if (u.pathname === '/api/admin/service/update' && req.method === 'POST') {
-        const id = Number(b.id), name = String(b.name || '').trim().slice(0, 60), price = Number(b.price);
-        if (!id || !name || !Number.isFinite(price) || price <= 0) return json({ error: 'Tên và giá dịch vụ không hợp lệ' }, 400);
-        await db.prepare('UPDATE services SET name=?, price=? WHERE id=?').bind(name, Math.round(price), id).run();
+        const id = Number(b.id), name = String(b.name || '').trim().slice(0, 60);
+        if (!id || !name) return json({ error: 'Vui lòng nhập tên dịch vụ' }, 400);
+        await db.prepare('UPDATE services SET name=? WHERE id=?').bind(name, id).run();
         return json({ ok: true });
       }
       if (u.pathname === '/api/admin/service/delete' && req.method === 'POST') {
