@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Milo Nail – Quản lý</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:linear-gradient(160deg,#fde8ef,#fff5f8 60%,#ffe3ee);color:#5c1d39;min-height:100vh}
+.w{max-width:740px;margin:auto;padding:16px}
+.top{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;background:#fffaf0;border:2px dashed #f2a7c0;border-radius:18px;padding:14px 16px;margin-bottom:14px;box-shadow:0 4px 14px #e58aae22}
+.top h1{margin:0;font-size:1.3rem;color:#c94f7c;display:flex;align-items:center;gap:8px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.btn{padding:9px 14px;border-radius:11px;border:0;background:#c94f7c;color:#fff;font-size:.95rem;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{opacity:.9}
+.btn.sec{background:#fff;color:#c94f7c;border:1.5px solid #f2a7c0}
+.btn.del{background:#fff0f3;color:#c92a2a;border:1px solid #ffc9c9;padding:6px 10px;font-size:.85rem}
+.card{background:#fffaf0;border:2px dashed #f2a7c0;border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 4px 14px #e58aae22}
+.login-box{max-width:380px;margin:60px auto;text-align:center}
+input{width:100%;padding:11px 12px;border:1.5px solid #f2a7c0;border-radius:11px;font-size:1rem;margin-bottom:10px;background:#fff;color:#5c1d39}
+input:focus{outline:none;border-color:#c94f7c}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+@media(max-width:560px){.tabs{grid-template-columns:repeat(2,1fr)}}
+.tab{padding:10px 8px;border-radius:12px;border:1.5px solid #f2a7c0;background:#fff;color:#6b2142;font-weight:600;cursor:pointer;text-align:center;font-size:.9rem}
+.tab.on{background:#c94f7c;color:#fff;border-color:#c94f7c;box-shadow:0 4px 10px #c94f7c44}
+.badge{background:#ffe3ee;color:#c94f7c;padding:2px 7px;border-radius:99px;font-size:.78rem;margin-left:4px}
+.tab.on .badge{background:#fff;color:#c94f7c}
+.item{background:#fff;border:1.5px solid #f7c8d8;border-radius:14px;padding:12px 14px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.dt{font-weight:800;color:#c94f7c;margin:14px 0 8px;font-size:1rem;display:flex;align-items:center;gap:6px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row input{flex:1;min-width:140px;margin:0}
+.fb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:12px}
+.fb-card{position:relative;border-radius:12px;overflow:hidden;border:1.5px solid #f2a7c0;background:#fff;aspect-ratio:3/4}
+.fb-card img{width:100%;height:100%;object-fit:cover;display:block}
+.fb-card button{position:absolute;top:6px;right:6px;background:#000a;color:#fff;border:0;border-radius:8px;padding:4px 8px;cursor:pointer;font-size:.8rem}
+.muted{color:#9a5b75;font-size:.88rem}
+.logo{display:block;width:100%;border-radius:18px;border:3px solid #fff;box-shadow:0 6px 18px #e58aae44;margin-bottom:12px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center;margin:10px 0}
+.cal .h{font-size:.78rem;font-weight:700;padding:4px 0;color:#9a5b75}
+.cal button{border:1.5px solid #f2a7c0;background:#fff;border-radius:10px;padding:9px 0;cursor:pointer;color:#6b2142;font-weight:600;font-size:.92rem}
+.cal button.sel{background:#c94f7c;color:#fff;border-color:#c94f7c}
+.cal button.locked{background:#ffe3e3;color:#c92a2a;border-color:#ffa8a8}
+.cal button.locked.sel{background:#c92a2a;color:#fff;border-color:#c92a2a}
+.cal button:disabled{background:#f1f1f1;color:#bbb;border-color:#e5e5e5;cursor:not-allowed;text-decoration:line-through}
+.hide{display:none}
+</style></head><body><div class="w">
+
+<img src="/admin-logo.png" alt="Milo Nail" class="logo">
+<div class="top">
+  <h1>🐱 Quản lý shop</h1>
+  <div class="acts">
+    <a href="/" class="btn sec">💅 Trang khách hàng</a>
+    <button id="outBtn" class="btn sec hide" onclick="logout()">Đăng xuất</button>
+  </div>
+</div>
+
+<div id="loginCard" class="card login-box">
+  <h2 style="margin-top:0;color:#c94f7c">Đăng nhập quản trị</h2>
+  <input id="k" type="password" placeholder="Nhập mật khẩu quản lý" onkeydown="if(event.key==='Enter')go()">
+  <button class="btn" style="width:100%;justify-content:center;padding:12px" onclick="go()">Vào trang quản lý</button>
+</div>
+
+<div id="app" class="hide">
+  <div class="tabs">
+    <button class="tab on" onclick="sw(0)">📅 Lịch hẹn <span class="badge" id="c0">0</span></button>
+    <button class="tab" onclick="sw(1)">💅 Dịch vụ <span class="badge" id="c1">0</span></button>
+    <button class="tab" onclick="sw(2)">🚫 Khóa ngày <span class="badge" id="c2">0</span></button>
+    <button class="tab" onclick="sw(3)">💖 Feedback <span class="badge" id="c3">0</span></button>
+  </div>
+
+  <div id="p0" class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <h2 style="margin:0;font-size:1.1rem">Danh sách lịch đã thanh toán</h2>
+      <button class="btn sec" style="padding:6px 10px;font-size:.85rem" onclick="loadAll()">↻ Làm mới</button>
+    </div>
+    <div id="bookingsList"></div>
+  </div>
+
+  <div id="p1" class="card hide">
+    <h2 style="margin-top:0;font-size:1.1rem">Thêm dịch vụ mới</h2>
+    <div class="row" style="margin-bottom:10px">
+      <input id="svName" placeholder="Tên dịch vụ (vd: Sơn mắt mèo)">
+      <input id="svPrice" type="number" min="1" placeholder="Giá nghìn đ (vd: 70 = 70k)" oninput="$('svPrev').textContent=this.value?(+this.value*1000).toLocaleString('vi')+'đ':''">
+      <button class="btn" onclick="addSv()">+ Thêm</button>
+    </div>
+    <div id="svPrev" class="muted" style="margin-bottom:10px"></div>
+    <h3 style="font-size:1rem;margin:12px 0 8px">Các dịch vụ hiện có</h3>
+    <div id="servicesList"></div>
+  </div>
+
+  <div id="p2" class="card hide">
+    <h2 style="margin-top:0;font-size:1.1rem">Khóa lịch ngày nghỉ / bận</h2>
+    <p class="muted" style="margin-top:0">Bấm chọn ngày trên lịch bên dưới rồi bấm Khóa ngày. Ngày màu đỏ là ngày đang khóa.</p>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+      <button id="aprev" class="btn sec" style="padding:6px 12px" onclick="mon(-1)">‹</button>
+      <b id="mtitle"></b>
+      <button id="anext" class="btn sec" style="padding:6px 12px" onclick="mon(1)">›</button>
+    </div>
+    <div class="cal" id="calDays"></div>
+    <div class="row" style="margin:10px 0 12px">
+      <input id="cdDate" type="date" onchange="selDate=this.value;drawCal()">
+      <input id="cdReason" placeholder="Lý do (tuỳ chọn, vd: Nghỉ lễ)">
+      <button class="btn" onclick="addCd()">🔒 Khóa ngày</button>
+    </div>
+    <h3 style="font-size:1rem;margin:12px 0 8px">Các ngày đang khóa</h3>
+    <div id="closedList"></div>
+  </div>
+
+  <div id="p3" class="card hide">
+    <h2 style="margin-top:0;font-size:1.1rem">Quản lý ảnh Feedback khách yêu</h2>
+    <p class="muted" style="margin-top:0">Chọn 1 hoặc nhiều ảnh từ máy để đăng lên mục Feedback trên trang khách.</p>
+    <input id="fbFile" type="file" accept="image/*" multiple style="padding:8px" onchange="uploadFb(this)">
+    <div id="fbStatus" class="muted"></div>
+    <div id="fbList" class="fb-grid"></div>
+  </div>
+</div>
+
+</div>
+<script>
+const $=id=>document.getElementById(id);
+let key=localStorage.getItem('mk')||'',data={bookings:[],services:[],closedDays:[],feedbacks:[]},cm=new Date(),selDate='';
+cm.setDate(1);
+const fmt=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+function mon(n){const d=new Date(cm.getFullYear(),cm.getMonth()+n,1),now=new Date(),ym=d.getFullYear()*12+d.getMonth(),mn=now.getFullYear()*12+now.getMonth();if(ym<mn||ym>mn+3)return;cm=d;drawCal()}
+function drawCal(){
+  const g=$('calDays');if(!g)return;g.innerHTML='';
+  $('mtitle').textContent='Tháng '+(cm.getMonth()+1)+'/'+cm.getFullYear();
+  const now=new Date(),ym=cm.getFullYear()*12+cm.getMonth(),mn=now.getFullYear()*12+now.getMonth();
+  $('aprev').disabled=ym<=mn;$('anext').disabled=ym>=mn+3;
+  ['T2','T3','T4','T5','T6','T7','CN'].forEach(x=>g.insertAdjacentHTML('beforeend','<div class="h">'+x+'</div>'));
+  const first=(cm.getDay()+6)%7;for(let i=0;i<first;i++)g.appendChild(document.createElement('div'));
+  const n=new Date(cm.getFullYear(),cm.getMonth()+1,0).getDate(),today=fmt(new Date());
+  for(let i=1;i<=n;i++){
+    const s=fmt(new Date(cm.getFullYear(),cm.getMonth(),i));
+    const locked=(data.closedDays||[]).some(c=>c.date===s);
+    const b=document.createElement('button');
+    b.className=(s===selDate?'sel ':'')+(locked?'locked':'');
+    b.textContent=locked?i+' 🔒':i;
+    b.disabled=s<today;
+    b.onclick=()=>{selDate=s;$('cdDate').value=s;drawCal()};
+    g.appendChild(b);
+  }
+}
+if(key){$('k').value=key;go(true)}
+
+function sw(n){
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('on',i===n));
+  [0,1,2,3].forEach(i=>$('p'+i).classList.toggle('hide',i!==n));
+}
+function logout(){localStorage.removeItem('mk');location.reload()}
+async function go(silent){
+  key=$('k').value.trim();if(!key)return;
+  const r=await fetch('/api/admin?key='+encodeURIComponent(key));
+  if(!r.ok){localStorage.removeItem('mk');if(!silent)alert('Sai mật khẩu');return}
+  localStorage.setItem('mk',key);
+  $('loginCard').classList.add('hide');$('app').classList.remove('hide');$('outBtn').classList.remove('hide');
+  data=await r.json();render();
+}
+async function loadAll(){
+  const r=await fetch('/api/admin?key='+encodeURIComponent(key));
+  if(r.ok){data=await r.json();render();}
+}
+async function post(path,body){
+  const r=await fetch('/api/admin/'+path+'?key='+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const j=await r.json();if(!r.ok)alert(j.error||'Có lỗi xảy ra');else await loadAll();
+}
+function render(){
+  $('c0').textContent=data.bookings.length;
+  $('c1').textContent=data.services.length;
+  $('c2').textContent=data.closedDays.length;
+  $('c3').textContent=data.feedbacks.length;
+
+  let bh='',d='';
+  for(const b of data.bookings){
+    if(b.date!==d){d=b.date;bh+=`<div class="dt">📅 ${d.split('-').reverse().join('/')}</div>`}
+    bh+=`<div class="item"><div><b>${b.time} · ${esc(b.name)}</b><br>📞 <a href="tel:${esc(b.phone)}">${esc(b.phone)}</a><br><span class="muted">${esc(b.services)} · <b>${(+b.amount).toLocaleString('vi')}đ</b> · Mã ${b.id}</span></div><button class="btn del" onclick="delBk('${b.id}')">Xóa</button></div>`;
+  }
+  $('bookingsList').innerHTML=bh||'<p class="muted">Chưa có lịch nào.</p>';
+
+  $('servicesList').innerHTML=data.services.map(s=>`<div class="item"><div><b>${esc(s.name)}</b><br><span class="muted">${(s.price*1000).toLocaleString('vi')}đ (${s.price}k)</span></div><button class="btn del" onclick="delSv(${s.id})">Xóa</button></div>`).join('')||'<p class="muted">Chưa có dịch vụ.</p>';
+
+  $('closedList').innerHTML=data.closedDays.map(c=>`<div class="item"><div><b>${c.date.split('-').reverse().join('/')}</b>${c.reason?' · '+esc(c.reason):''}</div><button class="btn del" onclick="delCd('${c.date}')">Mở khóa</button></div>`).join('')||'<p class="muted">Chưa khóa ngày nào.</p>';
+  drawCal();
+
+  $('fbList').innerHTML=data.feedbacks.map(f=>`<div class="fb-card"><img src="${f.src}"><button onclick="delFb(${f.id})">Xóa</button></div>`).join('');
+}
+const esc=s=>String(s||'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+async function delBk(id){if(confirm('Xóa lịch này? Giờ sẽ mở lại cho khách khác.'))await post('delete',{id})}
+async function addSv(){
+  const name=$('svName').value.trim(),price=+$('svPrice').value;
+  if(!name||!price||price<=0)return alert('Nhập tên và giá dịch vụ hợp lệ');
+  await post('service/add',{name,price});$('svName').value='';$('svPrice').value='';$('svPrev').textContent='';
+}
+async function delSv(id){if(confirm('Xóa dịch vụ này khỏi trang đặt lịch?'))await post('service/delete',{id})}
+async function addCd(){
+  const date=$('cdDate').value;if(!date)return alert('Vui lòng chọn ngày muốn khóa');
+  await post('closed/add',{date,reason:$('cdReason').value.trim()});$('cdReason').value='';
+}
+async function delCd(date){await post('closed/delete',{date})}
+async function delFb(id){if(confirm('Xóa ảnh feedback này?'))await post('feedback/delete',{id})}
+
+async function uploadFb(input){
+  const files=[...input.files];if(!files.length)return;
+  $('fbStatus').textContent='Đang tải lên '+files.length+' ảnh...';
+  for(const f of files){
+    const src=await compress(f);
+    await post('feedback/add',{src});
+  }
+  input.value='';$('fbStatus').textContent='Đã thêm xong!';
+}
+function compress(file){
+  return new Promise(res=>{
+    const img=new Image(),u=URL.createObjectURL(file);
+    img.onload=()=>{
+      const max=900,sc=Math.min(1,max/img.width),c=document.createElement('canvas');
+      c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',0.78));
+    };
+    img.src=u;
+  });
+}
+</script></body></html>

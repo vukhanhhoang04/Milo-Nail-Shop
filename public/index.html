@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Milo Nail – Đặt lịch</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;color:#6b2142;min-height:100vh;background:radial-gradient(circle at 12% 8%,#ffd3e2 0,transparent 35%),radial-gradient(circle at 90% 20%,#ffe3ef 0,transparent 40%),radial-gradient(circle at 80% 90%,#ffd0e0 0,transparent 40%),radial-gradient(#f8b6cd 1.5px,transparent 1.6px) 0 0/26px 26px,#fde8ef;background-attachment:fixed}
+.bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.bg i{position:absolute;font-style:normal;opacity:.7;animation:fl 7s ease-in-out infinite}
+@keyframes fl{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-16px) rotate(8deg)}}
+.wrap{position:relative;z-index:1;max-width:620px;margin:auto;padding:16px}
+.logo{display:block;width:100%;border-radius:20px;border:3px solid #fff;box-shadow:0 6px 18px #e58aae55;margin:6px 0}
+.sub{text-align:center;margin-bottom:12px}
+.card{background:#fffaf0;border:2px dashed #f2a7c0;border-radius:18px;padding:18px;margin-bottom:14px;box-shadow:0 4px 14px #e58aae33}
+h2{margin:0 0 10px;font-size:1.1rem}
+label.s{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px dashed #f2a7c0;cursor:pointer}
+label.s:last-of-type{border-bottom:0}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.gal{columns:2;column-gap:8px}.gal img{width:100%;border-radius:12px;margin-bottom:8px;cursor:zoom-in;display:block;break-inside:avoid}
+#lb{display:none;position:fixed;inset:0;background:#000c;z-index:99;align-items:center;justify-content:center;padding:10px}#lb img{max-width:100%;max-height:100%;border-radius:12px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}.cal .h{font-size:.75rem;font-weight:700;padding:4px 0}.cal button{padding:8px 0}
+button.o{border:1.5px solid #f2a7c0;background:#fff;border-radius:10px;padding:8px 6px;cursor:pointer;color:#6b2142}
+button.o.sel{background:#c94f7c;color:#fff;border-color:#c94f7c}
+button.o:disabled{background:#eee;color:#aaa;text-decoration:line-through;cursor:not-allowed;border-color:#ddd}
+button.o.closed{background:#ffe5e5;color:#c97a7a;border-color:#f5bcbc}
+input,select{width:100%;padding:10px;border:1.5px solid #f2a7c0;border-radius:10px;margin-bottom:8px;font-size:1rem;background:#fff}
+input.err{border-color:#e03131;background:#fff5f5}
+.errmsg{color:#e03131;font-size:.9rem;font-weight:600;margin-bottom:8px;display:none}
+.req{color:#e03131}
+.fld-lbl{display:block;font-size:.9rem;font-weight:600;margin-bottom:4px}
+.main{width:100%;padding:14px;border:0;border-radius:14px;background:#c94f7c;color:#fff;font-size:1.1rem;cursor:pointer}
+.tot{font-weight:700;font-size:1.2rem;text-align:right;margin:8px 0}
+#pay,#done{display:none;text-align:center}
+#pay img{width:260px;max-width:100%;border-radius:12px;background:#fff}
+.ok{font-size:2rem;color:#2e9e5b;font-weight:800}
+.zalo{display:block;text-decoration:none;text-align:center;background:#0068ff}
+</style></head><body>
+<div class="bg"></div>
+<div class="wrap">
+<img src="/logo.png" alt="Milo Nail" class="logo"><div class="sub">✨ Đặt lịch làm nail online ✨</div>
+
+<div id="form">
+<div class="card"><h2>1. Chọn dịch vụ</h2><div id="svc">Đang tải dịch vụ...</div>
+<div style="font-size:.85rem;margin-top:6px">* Sơn đã gồm cứng móng · Không nhận cắt da</div></div>
+
+<div class="card"><h2>2. Chọn ngày</h2>
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><button class="o" id="prev" onclick="mon(-1)">‹</button><b id="mtitle"></b><button class="o" id="next" onclick="mon(1)">›</button></div>
+<div class="cal" id="days"></div>
+<div style="font-size:.8rem;margin-top:6px;opacity:.85">Ngày gạch ngang màu hồng nhạt là ngày shop nghỉ.</div>
+<h2 style="margin-top:10px">Chọn giờ</h2><div class="grid" id="times"></div></div>
+
+<div class="card"><h2>3. Thông tin khách hàng</h2>
+<label class="fld-lbl" for="name">Họ tên <span class="req">*</span></label>
+<input id="name" required placeholder="Nhập họ tên của bạn" oninput="this.classList.remove('err');$('err').style.display='none'">
+<label class="fld-lbl" for="phone">Số điện thoại <span class="req">*</span></label>
+<input id="phone" type="tel" required placeholder="Nhập số điện thoại (vd: 0901234567)" oninput="this.classList.remove('err');$('err').style.display='none'">
+<div id="err" class="errmsg"></div>
+<div class="tot" id="total">0đ</div>
+<button class="main" id="go" onclick="book()">Đặt lịch &amp; thanh toán QR</button></div>
+</div>
+
+<div id="pay" class="card"><h2>Quét QR để thanh toán</h2>
+<img id="qr"><p id="info"></p><p style="font-size:.85rem">Giữ chỗ trong 10 phút. Chuyển khoản xong bấm nút bên dưới.</p>
+<button class="main" onclick="paid()">Tôi đã chuyển khoản</button></div>
+
+<div id="done" class="card"><div class="ok">✔ ĐÃ THANH TOÁN</div><p id="sum"></p>
+<p>Vui lòng gửi <b>bill chuyển khoản</b> qua Zalo kèm <b>ngày, giờ, tên và SĐT</b> để xác nhận lịch.</p>
+<a class="main zalo" id="zl" style="padding:14px;border-radius:14px;color:#fff">Mở Zalo gửi ảnh xác nhận</a></div>
+
+<div class="card" id="fb"><h2 style="text-align:center;font-size:1.3rem">💖 Feedback khách yêu 💖</h2>
+<div style="margin:0 0 12px;padding:12px;background:#fde8ef;border-radius:12px;text-align:center;border:1.5px dashed #f2a7c0">
+<div style="font-weight:700;margin-bottom:4px">💬 Zalo liên hệ: <a href="https://zalo.me/0777482091" style="color:#c94f7c;text-decoration:none">0777482091</a> · <a href="https://zalo.me/0938337330" style="color:#c94f7c;text-decoration:none">0938337330</a></div>
+<div style="color:#c92a2a;font-weight:800;font-size:.9rem">VUI LÒNG NHẮN TIN QUA ZALO KHÔNG GỌI ĐIỆN GIÚP SHOP!!!</div>
+</div>
+<div class="gal" id="gal"></div></div>
+</div>
+<div id="lb" onclick="this.style.display='none'"><img></div>
+<script>
+let C={openHour:9,closeHour:22,services:[],closedDays:[]},SV=[],taken=[],date,time,bk,cm;
+const $=i=>document.getElementById(i);
+const fmt=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const esc=s=>String(s||'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+function renderServices(){
+ SV=C.services||[];
+ $('svc').innerHTML=SV.map((s,i)=>`<label class="s"><span><input type="checkbox" style="width:auto;margin:0 8px 0 0" value="${i}" onchange="calc()">${esc(s.name)}</span><b>${s.price}k</b></label>`).join('');
+ calc();
+}
+function calc(){$('total').textContent='Tổng: '+(total()*1000).toLocaleString('vi')+'đ'}
+function total(){let t=0;document.querySelectorAll('#svc input:checked').forEach(c=>t+=SV[c.value].price);return t}
+function names(){return [...document.querySelectorAll('#svc input:checked')].map(c=>`${SV[c.value].name} (${SV[c.value].price}k)`).join(', ')}
+function isClosed(s){return (C.closedDays||[]).some(x=>x.date===s)}
+async function init(){
+ C=await (await fetch('/api/config')).json();
+ renderServices();
+ cm=new Date();cm.setDate(1);drawCal();await load();
+ loadFeedbacks();
+}
+async function loadFeedbacks(){
+ const fb=await (await fetch('/api/feedbacks')).json();
+ $('gal').innerHTML=fb.map(f=>`<img loading="lazy" src="${f.src}">`).join('');
+ document.querySelectorAll('.gal img').forEach(i=>i.onclick=()=>{const l=$('lb');l.querySelector('img').src=i.src;l.style.display='flex'});
+}
+function mon(n){const d=new Date(cm.getFullYear(),cm.getMonth()+n,1),now=new Date(),ym=d.getFullYear()*12+d.getMonth(),mn=now.getFullYear()*12+now.getMonth();if(ym<mn||ym>mn+3)return;cm=d;drawCal()}
+function drawCal(){const g=$('days');g.innerHTML='';$('mtitle').textContent='Tháng '+(cm.getMonth()+1)+'/'+cm.getFullYear();
+ const now=new Date(),ym=cm.getFullYear()*12+cm.getMonth(),mn=now.getFullYear()*12+now.getMonth();
+ $('prev').disabled=ym<=mn;$('next').disabled=ym>=mn+3;
+ ['T2','T3','T4','T5','T6','T7','CN'].forEach(x=>g.insertAdjacentHTML('beforeend','<div class="h">'+x+'</div>'));
+ const first=(cm.getDay()+6)%7;for(let i=0;i<first;i++)g.appendChild(document.createElement('div'));
+ const n=new Date(cm.getFullYear(),cm.getMonth()+1,0).getDate();const today=fmt(new Date());
+ for(let i=1;i<=n;i++){const s=fmt(new Date(cm.getFullYear(),cm.getMonth(),i));const cl=isClosed(s);const b=document.createElement('button');b.className='o'+(s===date?' sel':'')+(cl?' closed':'');b.textContent=i;b.disabled=s<today||cl;if(cl)b.title='Shop nghỉ ngày này';b.onclick=()=>{date=s;time=null;drawCal();draw()};g.appendChild(b)}}
+async function load(){taken=await (await fetch('/api/slots')).json();draw()}
+function draw(){const g=$('times');g.innerHTML='';if(!date){g.innerHTML='<i>Chọn ngày trước</i>';return}
+ if(isClosed(date)){g.innerHTML='<i>Shop nghỉ ngày này, vui lòng chọn ngày khác</i>';return}
+ const now=new Date();
+ for(let h=C.openHour;h<C.closeHour;h++){const t=String(h).padStart(2,'0')+':00';const b=document.createElement('button');b.className='o'+(time===t?' sel':'');b.textContent=t;
+  const past=date===fmt(now)&&h<=now.getHours();
+  b.disabled=past||taken.includes(date+' '+t);b.onclick=()=>{time=t;draw()};g.appendChild(b)}}
+function showErr(msg,el){const e=$('err');e.textContent=msg;e.style.display='block';if(el){el.classList.add('err');el.focus()}}
+async function book(){
+ if(!total())return alert('Vui lòng chọn ít nhất 1 dịch vụ');
+ if(!date||!time)return alert('Vui lòng chọn ngày và giờ');
+ const nm=$('name').value.trim(),ph=$('phone').value.trim();
+ if(!nm)return showErr('Vui lòng nhập họ tên của bạn',$('name'));
+ const digits=ph.replace(/\D/g,'');
+ if(!ph||digits.length<9)return showErr('Vui lòng nhập số điện thoại hợp lệ (ít nhất 9 số)',$('phone'));
+ const r=await fetch('/api/book',{method:'POST',body:JSON.stringify({date,time,name:nm,phone:ph,services:names(),amount:total()*1000})});
+ const j=await r.json();if(!r.ok){alert(j.error);return load()}
+ bk=j;$('form').style.display='none';$('pay').style.display='block';
+ $('qr').src='/qr.jpg';
+ $('info').innerHTML=`Số tiền cần chuyển: <b style="font-size:1.4rem">${bk.amount.toLocaleString('vi')}đ</b><br>VU KHANH HOANG – MoMo<br>Nội dung: <b>MILO ${bk.id}</b><br><small>(Nhập đúng số tiền và nội dung khi chuyển)</small><div style="margin-top:10px;padding:10px;background:#fde8ef;border-radius:10px;font-size:.9rem">📌 <b>Lưu ý:</b> Vui lòng gửi <b>bill chuyển khoản</b> qua Zalo kèm <b>ngày, giờ, tên và SĐT</b> để shop xác nhận lịch:<br><b>${bk.time} ngày ${bk.date.split('-').reverse().join('/')} · ${esc(bk.name)} · ${esc(bk.phone)}</b></div>`}
+async function paid(){
+ const r=await fetch('/api/paid',{method:'POST',body:JSON.stringify({id:bk.id})});const j=await r.json();
+ if(!r.ok){alert(j.error);return location.reload()}
+ $('pay').style.display='none';$('done').style.display='block';
+ $('sum').innerHTML=`${esc(bk.name)} · ${bk.time} ngày ${bk.date}<br>${esc(bk.services)} · Mã ${bk.id}`;
+ $('zl').href='https://zalo.me/'+C.zalo;
+ setTimeout(()=>location.href='https://zalo.me/'+C.zalo,6000)}
+function deco(){const m=(innerWidth-620)/2,e=['🎀','🌸','💅','✨','🐱','💖','🌷','💎'];let h='';
+ if(m>50)for(let i=0;i<20;i++){const s=18+Math.random()*22,w=Math.max(m-s-8,1);const left=i%2?Math.random()*w+4:innerWidth-m+Math.random()*w+4;
+  h+=`<i style="left:${left}px;top:${Math.random()*92}%;font-size:${s}px;animation-delay:${-Math.random()*7}s">${e[i%e.length]}</i>`}
+ document.querySelector('.bg').innerHTML=h}
+deco();addEventListener('resize',deco);
+init();setInterval(()=>{if($('form').style.display!=='none')load()},10000);
+</script></body></html>
