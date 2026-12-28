@@ -15,6 +15,8 @@ h2{margin:0 0 10px;font-size:1.1rem}
 label.s{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px dashed #f2a7c0;cursor:pointer}
 label.s:last-of-type{border-bottom:0}
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.mbtn{padding:10px 4px;text-align:center;font-weight:700;line-height:1.35;font-size:.92rem}
 .gal{columns:2;column-gap:8px}.gal img{width:100%;border-radius:12px;margin-bottom:8px;cursor:zoom-in;display:block;break-inside:avoid}
 #lb{display:none;position:fixed;inset:0;background:#000c;z-index:99;align-items:center;justify-content:center;padding:10px}#lb img{max-width:100%;max-height:100%;border-radius:12px}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}.cal .h{font-size:.75rem;font-weight:700;padding:4px 0}.cal button{padding:8px 0}
@@ -39,7 +41,13 @@ input.err{border-color:#e03131;background:#fff5f5}
 <img src="/logo.png" alt="Milo Nail" class="logo"><div class="sub">✨ Đặt lịch làm nail online ✨</div>
 
 <div id="form">
-<div class="card"><h2>1. Chọn dịch vụ</h2><div id="svc">Đang tải dịch vụ...</div>
+<div class="card"><h2>1. Chọn dịch vụ</h2>
+<div style="font-weight:700;margin-bottom:8px;color:#c94f7c">Bạn muốn làm dịch vụ nào?</div>
+<div class="mgrid" id="modes">Đang tải...</div>
+<div id="svcBox" style="display:none;border-top:1px dashed #f2a7c0;padding-top:8px">
+<div style="font-size:.9rem;font-weight:700;margin-bottom:4px">Chọn thêm dịch vụ (nếu có):</div>
+<div id="svc"></div>
+</div>
 <div style="font-size:.85rem;margin-top:6px">* Sơn đã gồm cứng móng · Không nhận cắt da</div></div>
 
 <div class="card"><h2>2. Chọn ngày</h2>
@@ -76,19 +84,34 @@ input.err{border-color:#e03131;background:#fff5f5}
 </div>
 <div id="lb" onclick="this.style.display='none'"><img></div>
 <script>
-let C={openHour:9,closeHour:22,services:[],closedDays:[]},SV=[],taken=[],date,time,bk,cm;
+let C={openHour:9,closeHour:22,services:[],closedDays:[]},SV=[],taken=[],date,time,bk,cm,mode='',tayP=70,chanP=60;
 const $=i=>document.getElementById(i);
 const fmt=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const esc=s=>String(s||'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 function renderServices(){
- SV=C.services||[];
+ const all=C.services||[];
+ const tS=all.find(s=>s.name.trim().toLowerCase()==='tay');
+ const cS=all.find(s=>s.name.trim().toLowerCase()==='chân');
+ tayP=tS?tS.price:70;chanP=cS?cS.price:60;
+ SV=all.filter(s=>s!==tS&&s!==cS);
+ renderModes();
  $('svc').innerHTML=SV.map((s,i)=>`<label class="s"><span><input type="checkbox" style="width:auto;margin:0 8px 0 0" value="${i}" onchange="calc()">${esc(s.name)}</span><b>${s.price}k</b></label>`).join('');
  calc();
 }
+function renderModes(){
+ const ms=[['tay','Tay',tayP,2],['chan','Chân',chanP,1],['both','Tay và Chân',tayP+chanP,3]];
+ $('modes').innerHTML=ms.map(([k,lb,pr,hr])=>`<button type="button" class="o mbtn${mode===k?' sel':''}" onclick="pickMode('${k}')">${lb}<br><small>${pr}k · ${hr}h</small></button>`).join('');
+}
+function pickMode(m){mode=m;renderModes();$('svcBox').style.display='block';calc()}
+function baseP(){return mode==='tay'?tayP:mode==='chan'?chanP:mode==='both'?(tayP+chanP):0}
 function calc(){$('total').textContent='Tổng: '+(total()*1000).toLocaleString('vi')+'đ';draw()}
-function total(){let t=0;document.querySelectorAll('#svc input:checked').forEach(c=>t+=SV[c.value].price);return t}
-function hours(){let tay=false,chan=false;document.querySelectorAll('#svc input:checked').forEach(c=>{const n=SV[c.value].name.toLowerCase();if(n.includes('tay'))tay=true;if(n.includes('chân'))chan=true});return(tay?2:0)+(chan?1:0)||1}
-function names(){return [...document.querySelectorAll('#svc input:checked')].map(c=>`${SV[c.value].name} (${SV[c.value].price}k)`).join(', ')}
+function total(){let t=baseP();document.querySelectorAll('#svc input:checked').forEach(c=>t+=SV[c.value].price);return t}
+function hours(){return mode==='tay'?2:mode==='chan'?1:mode==='both'?3:1}
+function names(){
+ const mLb=mode==='tay'?`Tay (${tayP}k)`:mode==='chan'?`Chân (${chanP}k)`:mode==='both'?`Tay và Chân (${tayP+chanP}k)`:'';
+ const a=[mLb,...[...document.querySelectorAll('#svc input:checked')].map(c=>`${SV[c.value].name} (${SV[c.value].price}k)`)].filter(Boolean);
+ return a.join(', ');
+}
 function isClosed(s){return (C.closedDays||[]).some(x=>x.date===s)}
 async function init(){
  C=await (await fetch('/api/config')).json();
@@ -129,6 +152,7 @@ function draw(){const g=$('times'),di=$('durInfo'),dur=hours();g.innerHTML='';
   b.disabled=!canStart(h,dur,now);b.onclick=()=>{time=t;draw()};g.appendChild(b)}}
 function showErr(msg,el){const e=$('err');e.textContent=msg;e.style.display='block';if(el){el.classList.add('err');el.focus()}}
 async function book(){
+ if(!mode)return alert('Vui lòng chọn Tay, Chân hoặc Tay và Chân');
  if(!total())return alert('Vui lòng chọn ít nhất 1 dịch vụ');
  if(!date||!time)return alert('Vui lòng chọn ngày và giờ');
  const nm=$('name').value.trim(),ph=$('phone').value.trim();
