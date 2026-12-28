@@ -84,6 +84,12 @@ export default {
         await db.prepare('INSERT INTO services (name, price, sort_order) VALUES (?, ?, 99)').bind(name, Math.round(price)).run();
         return json({ ok: true });
       }
+      if (u.pathname === '/api/admin/service/update' && req.method === 'POST') {
+        const id = Number(b.id), name = String(b.name || '').trim().slice(0, 60), price = Number(b.price);
+        if (!id || !name || !Number.isFinite(price) || price <= 0) return json({ error: 'Tên và giá dịch vụ không hợp lệ' }, 400);
+        await db.prepare('UPDATE services SET name=?, price=? WHERE id=?').bind(name, Math.round(price), id).run();
+        return json({ ok: true });
+      }
       if (u.pathname === '/api/admin/service/delete' && req.method === 'POST') {
         await db.prepare('DELETE FROM services WHERE id=?').bind(b.id).run();
         return json({ ok: true });

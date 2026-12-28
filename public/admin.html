@@ -115,7 +115,7 @@ input:focus{outline:none;border-color:#c94f7c}
 </div>
 <script>
 const $=id=>document.getElementById(id);
-let key=localStorage.getItem('mk')||'',data={bookings:[],services:[],closedDays:[],feedbacks:[]},cm=new Date(),selDate='';
+let key=localStorage.getItem('mk')||'',data={bookings:[],services:[],closedDays:[],feedbacks:[]},cm=new Date(),selDate='',editId=0;
 cm.setDate(1);
 const fmt=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 function mon(n){const d=new Date(cm.getFullYear(),cm.getMonth()+n,1),now=new Date(),ym=d.getFullYear()*12+d.getMonth(),mn=now.getFullYear()*12+now.getMonth();if(ym<mn||ym>mn+3)return;cm=d;drawCal()}
@@ -175,7 +175,10 @@ function render(){
   }
   $('bookingsList').innerHTML=bh||'<p class="muted">Chưa có lịch nào.</p>';
 
-  $('servicesList').innerHTML=data.services.map(s=>`<div class="item"><div><b>${esc(s.name)}</b><br><span class="muted">${(s.price*1000).toLocaleString('vi')}đ (${s.price}k)</span></div><button class="btn del" onclick="delSv(${s.id})">Xóa</button></div>`).join('')||'<p class="muted">Chưa có dịch vụ.</p>';
+  $('servicesList').innerHTML=data.services.map(s=>editId===s.id
+    ?`<div class="item" style="flex-direction:column"><div class="row" style="width:100%"><input id="en${s.id}" value="${esc(s.name)}" placeholder="Tên dịch vụ"><input id="ep${s.id}" type="number" min="1" value="${s.price}" placeholder="Giá (k)"></div><div class="row" style="margin-top:8px"><button class="btn" style="padding:6px 12px;font-size:.85rem" onclick="saveSv(${s.id})">Lưu</button><button class="btn sec" style="padding:6px 12px;font-size:.85rem" onclick="editId=0;render()">Hủy</button></div></div>`
+    :`<div class="item"><div><b>${esc(s.name)}</b><br><span class="muted">${(s.price*1000).toLocaleString('vi')}đ (${s.price}k)</span></div><div style="display:flex;gap:6px"><button class="btn sec" style="padding:6px 10px;font-size:.85rem" onclick="editId=${s.id};render()">Sửa</button><button class="btn del" onclick="delSv(${s.id})">Xóa</button></div></div>`
+  ).join('')||'<p class="muted">Chưa có dịch vụ.</p>';
 
   $('closedList').innerHTML=data.closedDays.map(c=>`<div class="item"><div><b>${c.date.split('-').reverse().join('/')}</b>${c.reason?' · '+esc(c.reason):''}</div><button class="btn del" onclick="delCd('${c.date}')">Mở khóa</button></div>`).join('')||'<p class="muted">Chưa khóa ngày nào.</p>';
   drawCal();
@@ -188,6 +191,11 @@ async function addSv(){
   const name=$('svName').value.trim(),price=+$('svPrice').value;
   if(!name||!price||price<=0)return alert('Nhập tên và giá dịch vụ hợp lệ');
   await post('service/add',{name,price});$('svName').value='';$('svPrice').value='';$('svPrev').textContent='';
+}
+async function saveSv(id){
+  const name=$('en'+id).value.trim(),price=+$('ep'+id).value;
+  if(!name||!price||price<=0)return alert('Nhập tên và giá dịch vụ hợp lệ');
+  editId=0;await post('service/update',{id,name,price});
 }
 async function delSv(id){if(confirm('Xóa dịch vụ này khỏi trang đặt lịch?'))await post('service/delete',{id})}
 async function addCd(){
