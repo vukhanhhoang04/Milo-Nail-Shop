@@ -170,7 +170,8 @@ function render(){
   let bh='',d='';
   for(const b of data.bookings){
     if(b.date!==d){d=b.date;bh+=`<div class="dt">📅 ${d.split('-').reverse().join('/')}</div>`}
-    bh+=`<div class="item"><div><b>${b.time} · ${esc(b.name)}</b><br>📞 <a href="tel:${esc(b.phone)}">${esc(b.phone)}</a><br><span class="muted">${esc(b.services)} · <b>${(+b.amount).toLocaleString('vi')}đ</b> · Mã ${b.id}</span></div><button class="btn del" onclick="delBk('${b.id}')">Xóa</button></div>`;
+    const hr=b.hours||1,endT=String(parseInt(b.time,10)+hr).padStart(2,'0')+':00';
+    bh+=`<div class="item"><div><b>${b.time}–${endT} (${hr} tiếng) · ${esc(b.name)}</b><br>📞 <a href="tel:${esc(b.phone)}">${esc(b.phone)}</a><br><span class="muted">${esc(b.services)} · <b>${(+b.amount).toLocaleString('vi')}đ</b> · Mã ${b.id}</span></div><button class="btn del" onclick="delBk('${b.id}')">Xóa</button></div>`;
   }
   $('bookingsList').innerHTML=bh||'<p class="muted">Chưa có lịch nào.</p>';
 

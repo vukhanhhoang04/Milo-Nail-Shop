@@ -28,8 +28,13 @@ export default {
 
     if (u.pathname === '/api/slots') {
       await clean(db);
-      const r = await db.prepare('SELECT date, time FROM bookings').all();
-      return json(r.results.map(x => x.date + ' ' + x.time));
+      const r = await db.prepare('SELECT date, time, COALESCE(hours, 1) as hours FROM bookings').all();
+      const slots = [];
+      for (const x of r.results) {
+        const s = parseInt(x.time, 10);
+        for (let i = 0; i < (x.hours || 1); i++) slots.push(x.date + ' ' + String(s + i).padStart(2, '0') + ':00');
+      }
+      return json(slots);
     }
 
     if (u.pathname === '/api/book' && req.method === 'POST') {
@@ -37,13 +42,21 @@ export default {
       const b = await req.json().catch(() => ({}));
       const name = String(b.name || '').trim();
       const phone = String(b.phone || '').trim();
-      if (!b.date || !b.time || !name || !phone || !b.amount) return json({ error: 'Vui lòng điền đầy đủ họ tên và số điện thoại' }, 400);
+      const hours = Math.min(4, Math.max(1, parseInt(b.hours, 10) || 1));
+      const startH = parseInt(b.time, 10);
+      if (!b.date || !b.time || !name || !phone || !b.amount || isNaN(startH)) return json({ error: 'Vui lòng điền đầy đủ họ tên và số điện thoại' }, 400);
+      if (startH < CFG.openHour || startH + hours > CFG.closeHour) return json({ error: 'Khung giờ chọn vượt quá giờ làm việc của shop' }, 400);
       const closed = await db.prepare('SELECT date FROM closed_days WHERE date = ?').bind(b.date).first();
       if (closed) return json({ error: 'Ngày này shop nghỉ, vui lòng chọn ngày khác' }, 409);
-      const bk = { id: rid(), date: b.date, time: b.time, name: name.slice(0, 60), phone: phone.slice(0, 20), services: String(b.services || '').slice(0, 200), amount: Number(b.amount), status: 'pending', created: Date.now() };
+      const ex = await db.prepare('SELECT time, COALESCE(hours, 1) as hours FROM bookings WHERE date = ?').bind(b.date).all();
+      for (const row of ex.results) {
+        const eStart = parseInt(row.time, 10), eEnd = eStart + (row.hours || 1);
+        if (startH < eEnd && eStart < startH + hours) return json({ error: 'Khung giờ này vừa có người đặt, vui lòng chọn giờ khác' }, 409);
+      }
+      const bk = { id: rid(), date: b.date, time: b.time, hours, name: name.slice(0, 60), phone: phone.slice(0, 20), services: String(b.services || '').slice(0, 200), amount: Number(b.amount), status: 'pending', created: Date.now() };
       try {
-        await db.prepare('INSERT INTO bookings (id,date,time,name,phone,services,amount,status,created) VALUES (?,?,?,?,?,?,?,?,?)')
-          .bind(bk.id, bk.date, bk.time, bk.name, bk.phone, bk.services, bk.amount, bk.status, bk.created).run();
+        await db.prepare('INSERT INTO bookings (id,date,time,hours,name,phone,services,amount,status,created) VALUES (?,?,?,?,?,?,?,?,?,?)')
+          .bind(bk.id, bk.date, bk.time, bk.hours, bk.name, bk.phone, bk.services, bk.amount, bk.status, bk.created).run();
       } catch (e) { return json({ error: 'Khung giờ này vừa có người đặt, vui lòng chọn giờ khác' }, 409); }
       return json(bk);
     }

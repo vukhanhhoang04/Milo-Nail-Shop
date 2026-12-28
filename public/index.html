@@ -46,7 +46,7 @@ input.err{border-color:#e03131;background:#fff5f5}
 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><button class="o" id="prev" onclick="mon(-1)">‹</button><b id="mtitle"></b><button class="o" id="next" onclick="mon(1)">›</button></div>
 <div class="cal" id="days"></div>
 <div style="font-size:.8rem;margin-top:6px;opacity:.85">Ngày gạch ngang màu hồng nhạt là ngày shop nghỉ.</div>
-<h2 style="margin-top:10px">Chọn giờ</h2><div class="grid" id="times"></div></div>
+<h2 style="margin-top:10px">Chọn giờ</h2><div id="durInfo" style="font-size:.88rem;margin-bottom:8px;color:#c94f7c;font-weight:600"></div><div class="grid" id="times"></div></div>
 
 <div class="card"><h2>3. Thông tin khách hàng</h2>
 <label class="fld-lbl" for="name">Họ tên <span class="req">*</span></label>
@@ -84,8 +84,9 @@ function renderServices(){
  $('svc').innerHTML=SV.map((s,i)=>`<label class="s"><span><input type="checkbox" style="width:auto;margin:0 8px 0 0" value="${i}" onchange="calc()">${esc(s.name)}</span><b>${s.price}k</b></label>`).join('');
  calc();
 }
-function calc(){$('total').textContent='Tổng: '+(total()*1000).toLocaleString('vi')+'đ'}
+function calc(){$('total').textContent='Tổng: '+(total()*1000).toLocaleString('vi')+'đ';draw()}
 function total(){let t=0;document.querySelectorAll('#svc input:checked').forEach(c=>t+=SV[c.value].price);return t}
+function hours(){let tay=false,chan=false;document.querySelectorAll('#svc input:checked').forEach(c=>{const n=SV[c.value].name.toLowerCase();if(n.includes('tay'))tay=true;if(n.includes('chân'))chan=true});return(tay?2:0)+(chan?1:0)||1}
 function names(){return [...document.querySelectorAll('#svc input:checked')].map(c=>`${SV[c.value].name} (${SV[c.value].price}k)`).join(', ')}
 function isClosed(s){return (C.closedDays||[]).some(x=>x.date===s)}
 async function init(){
@@ -108,12 +109,23 @@ function drawCal(){const g=$('days');g.innerHTML='';$('mtitle').textContent='Th�
  const n=new Date(cm.getFullYear(),cm.getMonth()+1,0).getDate();const today=fmt(new Date());
  for(let i=1;i<=n;i++){const s=fmt(new Date(cm.getFullYear(),cm.getMonth(),i));const cl=isClosed(s);const b=document.createElement('button');b.className='o'+(s===date?' sel':'')+(cl?' closed':'');b.textContent=i;b.disabled=s<today||cl;if(cl)b.title='Shop nghỉ ngày này';b.onclick=()=>{date=s;time=null;drawCal();draw()};g.appendChild(b)}}
 async function load(){taken=await (await fetch('/api/slots')).json();draw()}
-function draw(){const g=$('times');g.innerHTML='';if(!date){g.innerHTML='<i>Chọn ngày trước</i>';return}
- if(isClosed(date)){g.innerHTML='<i>Shop nghỉ ngày này, vui lòng chọn ngày khác</i>';return}
+function canStart(h,dur,now){
+ if(!date||h+dur>C.closeHour)return false;
+ if(date===fmt(now)&&h<=now.getHours())return false;
+ for(let k=0;k<dur;k++)if(taken.includes(date+' '+String(h+k).padStart(2,'0')+':00'))return false;
+ return true;
+}
+function draw(){const g=$('times'),di=$('durInfo'),dur=hours();g.innerHTML='';
+ if(!date){di.innerHTML=`⏱ Thời gian dự kiến: <b>${dur} tiếng</b>`;g.innerHTML='<i>Chọn ngày trước</i>';return}
+ if(isClosed(date)){di.innerHTML='';g.innerHTML='<i>Shop nghỉ ngày này, vui lòng chọn ngày khác</i>';return}
  const now=new Date();
- for(let h=C.openHour;h<C.closeHour;h++){const t=String(h).padStart(2,'0')+':00';const b=document.createElement('button');b.className='o'+(time===t?' sel':'');b.textContent=t;
-  const past=date===fmt(now)&&h<=now.getHours();
-  b.disabled=past||taken.includes(date+' '+t);b.onclick=()=>{time=t;draw()};g.appendChild(b)}}
+ if(time&&!canStart(parseInt(time,10),dur,now))time=null;
+ const sH=time?parseInt(time,10):-1;
+ di.innerHTML=`⏱ Thời gian dự kiến: <b>${dur} tiếng</b>`+(sH>=0?` · Đang chọn: <b>${time} – ${String(sH+dur).padStart(2,'0')}:00</b>`:' (chọn giờ bắt đầu)');
+ for(let h=C.openHour;h<C.closeHour;h++){const t=String(h).padStart(2,'0')+':00';const b=document.createElement('button');
+  const sel=sH>=0&&h>=sH&&h<sH+dur;
+  b.className='o'+(sel?' sel':'');b.textContent=t;
+  b.disabled=!canStart(h,dur,now);b.onclick=()=>{time=t;draw()};g.appendChild(b)}}
 function showErr(msg,el){const e=$('err');e.textContent=msg;e.style.display='block';if(el){el.classList.add('err');el.focus()}}
 async function book(){
  if(!total())return alert('Vui lòng chọn ít nhất 1 dịch vụ');
@@ -122,16 +134,18 @@ async function book(){
  if(!nm)return showErr('Vui lòng nhập họ tên của bạn',$('name'));
  const digits=ph.replace(/\D/g,'');
  if(!ph||digits.length<9)return showErr('Vui lòng nhập số điện thoại hợp lệ (ít nhất 9 số)',$('phone'));
- const r=await fetch('/api/book',{method:'POST',body:JSON.stringify({date,time,name:nm,phone:ph,services:names(),amount:total()*1000})});
+ const r=await fetch('/api/book',{method:'POST',body:JSON.stringify({date,time,hours:hours(),name:nm,phone:ph,services:names(),amount:total()*1000})});
  const j=await r.json();if(!r.ok){alert(j.error);return load()}
  bk=j;$('form').style.display='none';$('pay').style.display='block';
  $('qr').src='/qr.jpg';
- $('info').innerHTML=`Số tiền cần chuyển: <b style="font-size:1.4rem">${bk.amount.toLocaleString('vi')}đ</b><br>VU KHANH HOANG – MoMo<br>Nội dung: <b>MILO ${bk.id}</b><br><small>(Nhập đúng số tiền và nội dung khi chuyển)</small><div style="margin-top:10px;padding:10px;background:#fde8ef;border-radius:10px;font-size:.9rem">📌 <b>Lưu ý:</b> Vui lòng gửi <b>bill chuyển khoản</b> qua Zalo kèm <b>ngày, giờ, tên và SĐT</b> để shop xác nhận lịch:<br><b>${bk.time} ngày ${bk.date.split('-').reverse().join('/')} · ${esc(bk.name)} · ${esc(bk.phone)}</b></div>`}
+ const endT=String(parseInt(bk.time,10)+(bk.hours||1)).padStart(2,'0')+':00';
+ $('info').innerHTML=`Số tiền cần chuyển: <b style="font-size:1.4rem">${bk.amount.toLocaleString('vi')}đ</b><br>VU KHANH HOANG – MoMo<br>Nội dung: <b>MILO ${bk.id}</b><br><small>(Nhập đúng số tiền và nội dung khi chuyển)</small><div style="margin-top:10px;padding:10px;background:#fde8ef;border-radius:10px;font-size:.9rem">📌 <b>Lưu ý:</b> Vui lòng gửi <b>bill chuyển khoản</b> qua Zalo kèm <b>ngày, giờ, tên và SĐT</b> để shop xác nhận lịch:<br><b>${bk.time}–${endT} ngày ${bk.date.split('-').reverse().join('/')} · ${esc(bk.name)} · ${esc(bk.phone)}</b></div>`}
 async function paid(){
  const r=await fetch('/api/paid',{method:'POST',body:JSON.stringify({id:bk.id})});const j=await r.json();
  if(!r.ok){alert(j.error);return location.reload()}
  $('pay').style.display='none';$('done').style.display='block';
- $('sum').innerHTML=`${esc(bk.name)} · ${bk.time} ngày ${bk.date}<br>${esc(bk.services)} · Mã ${bk.id}`;
+ const endT=String(parseInt(bk.time,10)+(bk.hours||1)).padStart(2,'0')+':00';
+ $('sum').innerHTML=`${esc(bk.name)} · ${bk.time}–${endT} ngày ${bk.date}<br>${esc(bk.services)} · Mã ${bk.id}`;
  $('zl').href='https://zalo.me/'+C.zalo;
  setTimeout(()=>location.href='https://zalo.me/'+C.zalo,6000)}
 function deco(){const m=(innerWidth-620)/2,e=['🎀','🌸','💅','✨','🐱','💖','🌷','💎'];let h='';

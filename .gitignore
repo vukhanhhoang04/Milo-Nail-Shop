@@ -1,5 +1,6 @@
 node_modules/
 .wrangler/
 bookings.json
+wrangler-account.json
 .env
 .DS_Store
