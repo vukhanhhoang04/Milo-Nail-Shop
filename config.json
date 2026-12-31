@@ -3,8 +3,8 @@
   "bankCode": "MB",
   "bankAccount": "0000000000",
   "accountName": "TEN CHU TAI KHOAN",
-  "openHour": 9,
-  "closeHour": 20,
+  "openHour": 6,
+  "closeHour": 22,
   "days": 14,
   "holdMinutes": 10
 }

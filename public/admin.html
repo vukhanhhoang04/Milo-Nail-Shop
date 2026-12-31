@@ -149,7 +149,7 @@ function drawSlots(){
   if(!selDate){st.textContent='Chọn một ngày trên lịch để khóa/mở từng giờ';g.innerHTML='';return}
   st.textContent='Khóa / mở từng giờ ngày '+selDate.split('-').reverse().join('/')+' (bấm vào giờ để đổi):';
   let h='';
-  for(let hr=9;hr<22;hr++){
+  for(let hr=(data.openHour||6);hr<(data.closeHour||22);hr++){
     const t=String(hr).padStart(2,'0')+':00';
     const lk=(data.closedSlots||[]).some(s=>s.date===selDate&&s.time===t);
     h+=`<button class="${lk?'locked':''}" onclick="togSlot('${selDate}','${t}')">${t}${lk?' 🔒':''}</button>`;
