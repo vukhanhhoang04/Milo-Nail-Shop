@@ -1,6 +1,6 @@
 const ADMIN_KEY = 'MiloNail@2026';
 const HOLD_MS = 10 * 60000;
-const CFG = { zalo: '0777482091', openHour: 6, closeHour: 22, days: 14, bankCode: 'MOMO', bankAccount: '', accountName: 'VU KHANH HOANG' };
+const CFG = { zalo: '0777482091', openHour: 6, closeHour: 23, days: 14, bankCode: 'MOMO', bankAccount: '', accountName: 'VU KHANH HOANG' };
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'Content-Type': 'application/json' } });
 const rid = () => Math.random().toString(36).slice(2, 8).toUpperCase();
 
