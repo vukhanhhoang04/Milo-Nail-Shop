@@ -28,8 +28,11 @@ export default {
 
     if (u.pathname === '/api/slots') {
       await clean(db);
-      const r = await db.prepare('SELECT date, time, COALESCE(hours, 1) as hours FROM bookings').all();
-      const slots = [];
+      const [r, cs] = await Promise.all([
+        db.prepare('SELECT date, time, COALESCE(hours, 1) as hours FROM bookings').all(),
+        db.prepare('SELECT date, time FROM closed_slots').all()
+      ]);
+      const slots = cs.results.map(x => x.date + ' ' + x.time);
       for (const x of r.results) {
         const s = parseInt(x.time, 10);
         for (let i = 0; i < (x.hours || 1); i++) slots.push(x.date + ' ' + String(s + i).padStart(2, '0') + ':00');
@@ -48,6 +51,11 @@ export default {
       if (startH < CFG.openHour || startH + hours > CFG.closeHour) return json({ error: 'Khung giờ chọn vượt quá giờ làm việc của shop' }, 400);
       const closed = await db.prepare('SELECT date FROM closed_days WHERE date = ?').bind(b.date).first();
       if (closed) return json({ error: 'Ngày này shop nghỉ, vui lòng chọn ngày khác' }, 409);
+      const cs = await db.prepare('SELECT time FROM closed_slots WHERE date = ?').bind(b.date).all();
+      for (const row of cs.results) {
+        const ch = parseInt(row.time, 10);
+        if (ch >= startH && ch < startH + hours) return json({ error: 'Khung giờ này shop tạm khóa, vui lòng chọn giờ khác' }, 409);
+      }
       const ex = await db.prepare('SELECT time, COALESCE(hours, 1) as hours FROM bookings WHERE date = ?').bind(b.date).all();
       for (const row of ex.results) {
         const eStart = parseInt(row.time, 10), eEnd = eStart + (row.hours || 1);
@@ -103,6 +111,13 @@ export default {
         await db.prepare('DELETE FROM closed_days WHERE date=?').bind(b.date).run();
         return json({ ok: true });
       }
+      if (u.pathname === '/api/admin/slot/toggle' && req.method === 'POST') {
+        if (!b.date || !b.time) return json({ error: 'Thiếu ngày hoặc giờ' }, 400);
+        const ex = await db.prepare('SELECT 1 FROM closed_slots WHERE date=? AND time=?').bind(b.date, b.time).first();
+        if (ex) await db.prepare('DELETE FROM closed_slots WHERE date=? AND time=?').bind(b.date, b.time).run();
+        else await db.prepare('INSERT INTO closed_slots (date, time) VALUES (?, ?)').bind(b.date, b.time).run();
+        return json({ ok: true });
+      }
       if (u.pathname === '/api/admin/feedback/add' && req.method === 'POST') {
         const src = String(b.src || '');
         if (!src.startsWith('data:image/') || src.length > 900000) return json({ error: 'Ảnh không hợp lệ hoặc quá lớn' }, 400);
@@ -115,13 +130,14 @@ export default {
       }
 
       const since = new Date(Date.now() + 7 * 3600000 - 86400000 * 30).toISOString().slice(0, 10);
-      const [bk, sv, cd, fb] = await Promise.all([
+      const [bk, sv, cd, cs, fb] = await Promise.all([
         db.prepare("SELECT * FROM bookings WHERE status='paid' AND date >= ? ORDER BY date,time").bind(since).all(),
         db.prepare('SELECT id, name, price FROM services ORDER BY sort_order, id').all(),
         db.prepare('SELECT date, reason FROM closed_days ORDER BY date').all(),
+        db.prepare('SELECT date, time FROM closed_slots ORDER BY date, time').all(),
         db.prepare('SELECT id, src FROM feedbacks ORDER BY id DESC').all()
       ]);
-      return json({ bookings: bk.results, services: sv.results, closedDays: cd.results, feedbacks: fb.results });
+      return json({ bookings: bk.results, services: sv.results, closedDays: cd.results, closedSlots: cs.results, feedbacks: fb.results });
     }
 
     return env.ASSETS.fetch(req);

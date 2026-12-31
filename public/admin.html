@@ -39,6 +39,9 @@ input:focus{outline:none;border-color:#c94f7c}
 .cal button.locked{background:#ffe3e3;color:#c92a2a;border-color:#ffa8a8}
 .cal button.locked.sel{background:#c92a2a;color:#fff;border-color:#c92a2a}
 .cal button:disabled{background:#f1f1f1;color:#bbb;border-color:#e5e5e5;cursor:not-allowed;text-decoration:line-through}
+.tgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0 14px}
+.tgrid button{border:1.5px solid #f2a7c0;background:#fff;border-radius:10px;padding:8px 4px;cursor:pointer;color:#6b2142;font-weight:600;font-size:.9rem}
+.tgrid button.locked{background:#ffe3e3;color:#c92a2a;border-color:#ffa8a8}
 .hide{display:none}
 </style></head><body><div class="w">
 
@@ -61,7 +64,7 @@ input:focus{outline:none;border-color:#c94f7c}
   <div class="tabs">
     <button class="tab on" onclick="sw(0)">📅 Lịch hẹn <span class="badge" id="c0">0</span></button>
     <button class="tab" onclick="sw(1)">💅 Dịch vụ <span class="badge" id="c1">0</span></button>
-    <button class="tab" onclick="sw(2)">🚫 Khóa ngày <span class="badge" id="c2">0</span></button>
+    <button class="tab" onclick="sw(2)">🚫 Khóa ngày/giờ <span class="badge" id="c2">0</span></button>
     <button class="tab" onclick="sw(3)">💖 Feedback <span class="badge" id="c3">0</span></button>
   </div>
 
@@ -92,12 +95,16 @@ input:focus{outline:none;border-color:#c94f7c}
       <button id="anext" class="btn sec" style="padding:6px 12px" onclick="mon(1)">›</button>
     </div>
     <div class="cal" id="calDays"></div>
+    <div id="slotBox" style="margin:12px 0;padding:12px;background:#fff;border:1.5px solid #f7c8d8;border-radius:14px">
+      <div style="font-weight:700;color:#c94f7c;margin-bottom:4px" id="slotTitle">Chọn một ngày trên lịch để khóa/mở từng giờ</div>
+      <div class="tgrid" id="calSlots"></div>
+    </div>
     <div class="row" style="margin:10px 0 12px">
       <input id="cdDate" type="date" onchange="selDate=this.value;drawCal()">
       <input id="cdReason" placeholder="Lý do (tuỳ chọn, vd: Nghỉ lễ)">
-      <button class="btn" onclick="addCd()">🔒 Khóa ngày</button>
+      <button class="btn" onclick="addCd()">🔒 Khóa cả ngày</button>
     </div>
-    <h3 style="font-size:1rem;margin:12px 0 8px">Các ngày đang khóa</h3>
+    <h3 style="font-size:1rem;margin:12px 0 8px">Các ngày đang khóa cả ngày</h3>
     <div id="closedList"></div>
   </div>
 
@@ -113,7 +120,7 @@ input:focus{outline:none;border-color:#c94f7c}
 </div>
 <script>
 const $=id=>document.getElementById(id);
-let key=localStorage.getItem('mk')||'',data={bookings:[],services:[],closedDays:[],feedbacks:[]},cm=new Date(),selDate='',editId=0;
+let key=localStorage.getItem('mk')||'',data={bookings:[],services:[],closedDays:[],closedSlots:[],feedbacks:[]},cm=new Date(),selDate='',editId=0;
 cm.setDate(1);
 const fmt=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 function mon(n){const d=new Date(cm.getFullYear(),cm.getMonth()+n,1),now=new Date(),ym=d.getFullYear()*12+d.getMonth(),mn=now.getFullYear()*12+now.getMonth();if(ym<mn||ym>mn+3)return;cm=d;drawCal()}
@@ -135,7 +142,21 @@ function drawCal(){
     b.onclick=()=>{selDate=s;$('cdDate').value=s;drawCal()};
     g.appendChild(b);
   }
+  drawSlots();
 }
+function drawSlots(){
+  const g=$('calSlots'),st=$('slotTitle');if(!g||!st)return;
+  if(!selDate){st.textContent='Chọn một ngày trên lịch để khóa/mở từng giờ';g.innerHTML='';return}
+  st.textContent='Khóa / mở từng giờ ngày '+selDate.split('-').reverse().join('/')+' (bấm vào giờ để đổi):';
+  let h='';
+  for(let hr=9;hr<22;hr++){
+    const t=String(hr).padStart(2,'0')+':00';
+    const lk=(data.closedSlots||[]).some(s=>s.date===selDate&&s.time===t);
+    h+=`<button class="${lk?'locked':''}" onclick="togSlot('${selDate}','${t}')">${t}${lk?' 🔒':''}</button>`;
+  }
+  g.innerHTML=h;
+}
+async function togSlot(date,time){await post('slot/toggle',{date,time})}
 if(key){$('k').value=key;go(true)}
 
 function sw(n){
