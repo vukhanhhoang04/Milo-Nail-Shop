@@ -3,5 +3,6 @@
   "main": "src/worker.js",
   "compatibility_date": "2026-12-01",
   "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
-  "d1_databases": [{ "binding": "DB", "database_name": "milo-nail-db", "database_id": "641fda08-b0d4-40d9-93d6-762d30f9af21", "migrations_dir": "migrations" }]
+  "d1_databases": [{ "binding": "DB", "database_name": "milo-nail-db", "database_id": "641fda08-b0d4-40d9-93d6-762d30f9af21", "migrations_dir": "migrations" }],
+  "triggers": { "crons": ["5 17 * * *"] }
 }

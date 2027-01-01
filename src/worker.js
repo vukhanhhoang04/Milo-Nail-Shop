@@ -4,11 +4,21 @@ const CFG = { zalo: '0777482091', openHour: 6, closeHour: 23, days: 14, bankCode
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'Content-Type': 'application/json' } });
 const rid = () => Math.random().toString(36).slice(2, 8).toUpperCase();
 
+const todayVN = () => new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
+
 async function clean(db) {
-  await db.prepare("DELETE FROM bookings WHERE status != 'paid' AND created < ?").bind(Date.now() - HOLD_MS).run();
+  const t = todayVN();
+  await Promise.all([
+    db.prepare("DELETE FROM bookings WHERE (status != 'paid' AND created < ?) OR date < ?").bind(Date.now() - HOLD_MS, t).run(),
+    db.prepare('DELETE FROM closed_days WHERE date < ?').bind(t).run(),
+    db.prepare('DELETE FROM closed_slots WHERE date < ?').bind(t).run()
+  ]);
 }
 
 export default {
+  async scheduled(_event, env) {
+    await clean(env.DB);
+  },
   async fetch(req, env) {
     const u = new URL(req.url);
     const db = env.DB;
@@ -129,9 +139,10 @@ export default {
         return json({ ok: true });
       }
 
-      const since = new Date(Date.now() + 7 * 3600000 - 86400000 * 30).toISOString().slice(0, 10);
+      await clean(db);
+      const t = todayVN();
       const [bk, sv, cd, cs, fb] = await Promise.all([
-        db.prepare("SELECT * FROM bookings WHERE status='paid' AND date >= ? ORDER BY date,time").bind(since).all(),
+        db.prepare("SELECT * FROM bookings WHERE status='paid' AND date >= ? ORDER BY date,time").bind(t).all(),
         db.prepare('SELECT id, name, price FROM services ORDER BY sort_order, id').all(),
         db.prepare('SELECT date, reason FROM closed_days ORDER BY date').all(),
         db.prepare('SELECT date, time FROM closed_slots ORDER BY date, time').all(),
